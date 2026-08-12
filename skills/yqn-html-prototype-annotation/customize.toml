@@ -1,0 +1,35 @@
+# 请勿编辑 -- 每次更新时会被覆盖。
+#
+# yqn-html-prototype-annotation 的工作流自定义界面。
+#
+# 覆盖文件（不在此处编辑）：
+#   {project-root}/.yqn-code4all/custom/yqn-html-prototype-annotation.toml         (团队)
+#   {project-root}/.yqn-code4all/custom/yqn-html-prototype-annotation.user.toml    (个人)
+
+[workflow]
+
+# --- 以下可配置。覆盖按 YQN 结构规则合并：---
+#   标量：覆盖优先 • 数组：追加
+
+# 在标准激活之前运行的步骤。
+activation_steps_prepend = []
+
+# 在基础上下文加载后但工作流开始之前运行的步骤。
+activation_steps_append = []
+
+# 工作流在整个运行过程中保持在 mind 中的持久事实。
+# 每个条目要么是字面句子，要么是以 `skill:` 为前缀的技能，要么是以 `file:` 为前缀的路径/glob。
+persistent_facts = [
+  "file:{project-root}/AGENTS.md",
+]
+
+# 在工作流完成时执行。空表示无。
+on_complete = ""
+
+# 需求包位置。UX 原型、UX 决策日志和多页面 HTML 位于需求包的 `01-ux/` 内。
+requirements_output_path = "{project-root}/docs/requirements"
+req_folder_pattern = "REQ-{YYYY}-{NNNN}-{short_name}"
+
+# 批注系统固定模板路径。包含完整的批注 HTML/CSS/JS 代码。
+# 执行时从此文件逐字复制批注系统到目标原型中。
+annotation_template = "references/annotation-system-template.html"

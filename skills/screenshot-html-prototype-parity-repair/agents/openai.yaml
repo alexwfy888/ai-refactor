@@ -1,0 +1,4 @@
+interface:
+  display_name: "Screenshot HTML Prototype Parity Repair"
+  short_description: "对比动态分析截图并自动修复本地 HTML 原型差异"
+  default_prompt: "使用 $screenshot-html-prototype-parity-repair 对比 _yqn_refactor_sdd/pages/**/screenshots 和本地 HTML 原型，自动修复原型的可见和交互状态差异。"

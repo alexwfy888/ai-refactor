@@ -1,0 +1,542 @@
+<!-- ==================== 批注系统固定模板 START ==================== -->
+<!-- 批注数据：保存时自动写入当前 HTML 的 localStorage（按文件路径区分，无需手动绑定）；此处为初始种子数据 -->
+<script type="application/json" id="annotation-data">
+[]
+</script>
+
+<!-- 批注系统样式 -->
+<style>
+/* 批注模式开关 */
+.annotation-toggle-btn {
+  position: fixed;
+  top: 12px;
+  right: 20px;
+  z-index: 9100;
+  padding: 6px 14px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  transition: all 0.2s;
+}
+.annotation-toggle-btn.active {
+  background: #1677ff;
+  color: #fff;
+  border-color: #1677ff;
+}
+
+/* 批注模式提示条 */
+.annotation-mode-bar {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  background: #e6f4ff;
+  border-bottom: 1px solid #91caff;
+  color: #0958d9;
+  font-size: 12px;
+  line-height: 32px;
+  text-align: center;
+  z-index: 9099;
+}
+body.annotation-mode-active .annotation-mode-bar { display: block; }
+body.annotation-mode-active { cursor: crosshair; }
+
+/* 批注编号徽标 */
+.annotation-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 20px;
+  text-align: center;
+  z-index: 9000;
+  box-shadow: 0 2px 4px rgba(255,77,79,0.4);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 批注浮层 */
+.annotation-popup {
+  position: fixed;
+  z-index: 9001;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  max-width: 400px;
+  min-width: 320px;
+  padding: 0;
+  overflow: hidden;
+}
+.annotation-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+}
+.annotation-popup-body {
+  padding: 12px 14px;
+  max-height: 300px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #333;
+}
+.annotation-popup-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid #f0f0f0;
+}
+.annotation-popup-footer button {
+  padding: 4px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.annotation-popup-footer button.primary {
+  background: #1677ff;
+  color: #fff;
+  border-color: #1677ff;
+}
+.annotation-popup-footer button.danger {
+  color: #ff4d4f;
+  border-color: #ff4d4f;
+}
+
+/* Quill 编辑器容器 */
+.annotation-editor-wrap .ql-container { min-height: 80px; max-height: 200px; overflow-y: auto; }
+.annotation-editor-wrap .ql-toolbar { border-radius: 4px 4px 0 0; }
+.annotation-editor-wrap .ql-container { border-radius: 0 0 4px 4px; }
+
+/* Toast */
+.annotation-toast {
+  position: fixed;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #fff;
+  z-index: 9200;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  animation: annotationToastIn 0.3s ease;
+}
+.annotation-toast.success { background: #52c41a; }
+.annotation-toast.error { background: #ff4d4f; }
+.annotation-toast.warn { background: #fa8c16; }
+.annotation-toast.info { background: #1677ff; }
+@keyframes annotationToastIn { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+</style>
+
+<!-- 批注系统 UI -->
+<div data-annotation-ui="true" class="annotation-mode-bar">批注模式已开启，点击任意元素添加批注</div>
+<button data-annotation-ui="true" class="annotation-toggle-btn" id="annotationToggleBtn">批注模式</button>
+
+<!-- Quill CDN -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css">
+<script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
+
+<!-- 批注系统逻辑 -->
+<script>
+(function() {
+  'use strict';
+
+  // ========== 状态 ==========
+  let annotations = [];
+  let annotationMode = false;
+  let _currentPopup = null;
+  let _htmlFileHandle = null;
+  let _writeBackTimer = null;
+  // localStorage 键：自动绑定到当前 HTML 原型（按文件路径区分），作为即时缓存
+  const STORAGE_KEY = 'annotation-data:' + location.pathname;
+  // 文件句柄持久化（IndexedDB），同一浏览器首次绑定后后续免选
+  const IDB_NAME = 'annotation-handles';
+  const IDB_STORE = 'handles';
+  const IDB_KEY = location.pathname;
+
+  // ========== 工具函数 ==========
+  function getXPath(el) {
+    if (el.id) return '//*[@id="' + el.id + '"]';
+    if (el === document.body) return '/html/body';
+    const siblings = Array.from(el.parentNode.children).filter(function(c) { return c.tagName === el.tagName; });
+    const idx = siblings.indexOf(el) + 1;
+    const suffix = siblings.length > 1 ? '[' + idx + ']' : '';
+    return getXPath(el.parentNode) + '/' + el.tagName.toLowerCase() + suffix;
+  }
+
+  function resolveXPath(xpath) {
+    try {
+      var result = document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
+      return result.singleNodeValue;
+    } catch(e) { return null; }
+  }
+
+  function maxTime(arr) {
+    var m = 0;
+    (arr || []).forEach(function(a) {
+      var t = Date.parse(a.updatedAt || a.createdAt || 0) || 0;
+      if (t > m) m = t;
+    });
+    return m;
+  }
+
+  function pickNewer(embedded, local) {
+    if (!local || !local.length) return embedded || [];
+    if (!embedded || !embedded.length) return local;
+    return maxTime(local) >= maxTime(embedded) ? local : embedded;
+  }
+
+  function showToast(msg, type) {
+    type = type || 'success';
+    var t = document.createElement('div');
+    t.className = 'annotation-toast ' + type;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function() { t.remove(); }, 3000);
+  }
+
+  function closePopup() {
+    if (_currentPopup) { _currentPopup.remove(); _currentPopup = null; }
+  }
+
+  function positionPopup(popup, anchorEl) {
+    var rect = anchorEl.getBoundingClientRect();
+    var top = rect.bottom + 8;
+    var left = rect.left;
+    if (top + 350 > window.innerHeight) top = rect.top - 350;
+    if (left + 400 > window.innerWidth) left = window.innerWidth - 420;
+    if (left < 10) left = 10;
+    popup.style.top = Math.max(10, top) + 'px';
+    popup.style.left = left + 'px';
+  }
+
+  // ========== 持久化（localStorage 即时缓存 + 后台防抖写回文件） ==========
+  function saveAnnotations() {
+    // 1. 同步写入 localStorage（毫秒级）并同步更新内嵌数据，立即反馈
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(annotations));
+    } catch (e) {
+      showToast('保存失败：' + e.message, 'error');
+      return;
+    }
+    var dataEl = document.getElementById('annotation-data');
+    if (dataEl) dataEl.textContent = JSON.stringify(annotations, null, 2);
+    showToast('批注已保存', 'success');
+    // 2. 后台防抖写回文件（使批注随 HTML 文件可分享给他人）
+    if (_writeBackTimer) clearTimeout(_writeBackTimer);
+    _writeBackTimer = setTimeout(writeBackToFile, 800);
+  }
+
+  // ========== IndexedDB（持久化文件句柄） ==========
+  function openIDB() {
+    return new Promise(function(resolve, reject) {
+      var req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = function(e) { e.target.result.createObjectStore(IDB_STORE); };
+      req.onsuccess = function(e) { resolve(e.target.result); };
+      req.onerror = function() { reject(req.error); };
+    });
+  }
+  function saveHandleToIDB(handle) {
+    return openIDB().then(function(db) {
+      return new Promise(function(resolve, reject) {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(handle, IDB_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = reject;
+      });
+    });
+  }
+  function getHandleFromIDB() {
+    return openIDB().then(function(db) {
+      return new Promise(function(resolve, reject) {
+        var tx = db.transaction(IDB_STORE, 'readonly');
+        var req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = function() { resolve(req.result || null); };
+        req.onerror = reject;
+      });
+    });
+  }
+  function clearHandleFromIDB() {
+    return openIDB().then(function(db) {
+      return new Promise(function(resolve) {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(IDB_KEY);
+        tx.oncomplete = resolve;
+      });
+    });
+  }
+
+  // ========== File System Access API（后台写回 HTML） ==========
+  function tryRestoreHandle() {
+    if (!window.showOpenFilePicker) return Promise.resolve();
+    return getHandleFromIDB().then(function(handle) {
+      if (handle) _htmlFileHandle = handle;
+    }).catch(function() {});
+  }
+  function ensureFileHandle() {
+    if (!window.showOpenFilePicker) return Promise.resolve(false);
+    if (_htmlFileHandle) {
+      return _htmlFileHandle.queryPermission({ mode: 'readwrite' }).then(function(perm) {
+        if (perm === 'granted') return true;
+        return _htmlFileHandle.requestPermission({ mode: 'readwrite' }).then(function(p) {
+          if (p === 'granted') return true;
+          _htmlFileHandle = null; clearHandleFromIDB(); return pickFile();
+        });
+      });
+    }
+    return pickFile();
+  }
+  function pickFile() {
+    return window.showOpenFilePicker({
+      types: [{ description: 'HTML', accept: { 'text/html': ['.html'] } }],
+      multiple: false
+    }).then(function(handles) {
+      _htmlFileHandle = handles[0];
+      return _htmlFileHandle.requestPermission({ mode: 'readwrite' }).then(function(perm) {
+        if (perm === 'granted') {
+          saveHandleToIDB(_htmlFileHandle);
+          showToast('已绑定 HTML 文件，本浏览器后续保存会自动写回文件', 'info');
+          return true;
+        }
+        return false;
+      });
+    }).catch(function() { return false; });
+  }
+  function writeBackToFile() {
+    if (!window.showOpenFilePicker) return; // 不支持则仅 localStorage
+    ensureFileHandle().then(function(ok) {
+      if (!ok) return;
+      return _htmlFileHandle.getFile().then(function(file) {
+        return file.text();
+      }).then(function(html) {
+        var json = JSON.stringify(annotations, null, 2);
+        html = html.replace(
+          /(<script[^>]*\bid="annotation-data"[^>]*>)([\s\S]*?)(<\/script>)/,
+          '$1\n' + json + '\n$3'
+        );
+        return _htmlFileHandle.createWritable().then(function(writable) {
+          return writable.write(html).then(function() { return writable.close(); });
+        });
+      });
+    }).catch(function(err) {
+      if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+        _htmlFileHandle = null; clearHandleFromIDB();
+        showToast('文件权限失效，下次保存需重新绑定', 'warn');
+      }
+    });
+  }
+
+  // ========== 批注 CRUD ==========
+  function addBadge(el, id) {
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.setAttribute('data-annotation-id', id);
+    var badge = document.createElement('span');
+    badge.className = 'annotation-badge';
+    badge.textContent = id;
+    badge.setAttribute('data-annotation-ui', 'true');
+    badge.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAnnotationView(this);
+    });
+    el.appendChild(badge);
+    return badge;
+  }
+
+  function renumberAnnotations() {
+    annotations.forEach(function(a, i) { a.id = i + 1; });
+    document.querySelectorAll('.annotation-badge').forEach(function(badge) { badge.remove(); });
+    document.querySelectorAll('[data-annotation-id]').forEach(function(el) { el.removeAttribute('data-annotation-id'); });
+    annotations.forEach(function(a) {
+      var el = resolveXPath(a.targetXPath);
+      if (el) addBadge(el, a.id);
+    });
+  }
+
+  function openAnnotationEditor(targetEl) {
+    closePopup();
+    var popup = document.createElement('div');
+    popup.className = 'annotation-popup';
+    popup.setAttribute('data-annotation-ui', 'true');
+    popup.innerHTML = '<div class="annotation-popup-header"><span>添加批注</span></div>' +
+      '<div class="annotation-popup-body"><div class="annotation-editor-wrap" data-annotation-ui="true"><div id="annotation-editor-container"></div></div></div>' +
+      '<div class="annotation-popup-footer"><button class="cancel-btn">取消</button><button class="primary save-btn">保存</button></div>';
+    document.body.appendChild(popup);
+    _currentPopup = popup;
+
+    popup.addEventListener('click', function(e) { e.stopPropagation(); });
+    positionPopup(popup, targetEl);
+
+    var quill = new Quill('#annotation-editor-container', {
+      theme: 'snow',
+      modules: {
+        toolbar: [
+          ['bold', 'italic', 'underline', 'strike'],
+          [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+          [{ 'color': [] }, { 'background': [] }],
+          ['link'],
+          ['clean']
+        ]
+      },
+      placeholder: '输入批注内容…'
+    });
+
+    popup.querySelector('.cancel-btn').addEventListener('click', function() { closePopup(); });
+    popup.querySelector('.save-btn').addEventListener('click', function() {
+      var content = quill.root.innerHTML;
+      if (!content || content === '<p><br></p>') { showToast('请输入批注内容', 'warn'); return; }
+      var newId = annotations.length + 1;
+      var now = new Date().toISOString();
+      annotations.push({ id: newId, targetXPath: getXPath(targetEl), content: content, createdAt: now, updatedAt: now });
+      addBadge(targetEl, newId);
+      saveAnnotations();
+      closePopup();
+    });
+  }
+
+  function openAnnotationView(badge) {
+    closePopup();
+    var id = parseInt(badge.textContent);
+    var annotation = annotations.find(function(a) { return a.id === id; });
+    if (!annotation) return;
+
+    var popup = document.createElement('div');
+    popup.className = 'annotation-popup';
+    popup.setAttribute('data-annotation-ui', 'true');
+    popup.innerHTML = '<div class="annotation-popup-header"><span>批注 #' + id + '</span></div>' +
+      '<div class="annotation-popup-body annotation-view-content"></div>' +
+      '<div class="annotation-popup-footer"><button class="danger delete-btn">删除</button><button class="edit-btn">编辑</button><button class="cancel-btn">关闭</button></div>';
+    document.body.appendChild(popup);
+    _currentPopup = popup;
+
+    popup.addEventListener('click', function(e) { e.stopPropagation(); });
+    popup.querySelector('.annotation-view-content').innerHTML = annotation.content;
+    positionPopup(popup, badge);
+
+    popup.querySelector('.cancel-btn').addEventListener('click', function() { closePopup(); });
+    popup.querySelector('.delete-btn').addEventListener('click', function() {
+      annotations = annotations.filter(function(a) { return a.id !== id; });
+      renumberAnnotations();
+      saveAnnotations();
+      closePopup();
+    });
+    popup.querySelector('.edit-btn').addEventListener('click', function() {
+      closePopup();
+      openAnnotationEditMode(badge, annotation);
+    });
+  }
+
+  function openAnnotationEditMode(badge, annotation) {
+    var popup = document.createElement('div');
+    popup.className = 'annotation-popup';
+    popup.setAttribute('data-annotation-ui', 'true');
+    popup.innerHTML = '<div class="annotation-popup-header"><span>编辑批注 #' + annotation.id + '</span></div>' +
+      '<div class="annotation-popup-body"><div class="annotation-editor-wrap" data-annotation-ui="true"><div id="annotation-editor-container"></div></div></div>' +
+      '<div class="annotation-popup-footer"><button class="cancel-btn">取消</button><button class="primary save-btn">保存</button></div>';
+    document.body.appendChild(popup);
+    _currentPopup = popup;
+
+    popup.addEventListener('click', function(e) { e.stopPropagation(); });
+    positionPopup(popup, badge);
+
+    var quill = new Quill('#annotation-editor-container', {
+      theme: 'snow',
+      modules: {
+        toolbar: [
+          ['bold', 'italic', 'underline', 'strike'],
+          [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+          [{ 'color': [] }, { 'background': [] }],
+          ['link'],
+          ['clean']
+        ]
+      },
+      placeholder: '输入批注内容…'
+    });
+    quill.root.innerHTML = annotation.content;
+
+    popup.querySelector('.cancel-btn').addEventListener('click', function() { closePopup(); });
+    popup.querySelector('.save-btn').addEventListener('click', function() {
+      annotation.content = quill.root.innerHTML;
+      annotation.updatedAt = new Date().toISOString();
+      saveAnnotations();
+      closePopup();
+    });
+  }
+
+  // ========== 批注模式 ==========
+  function onAnnotationClick(e) {
+    if (e.target.closest('[data-annotation-ui]')) return;
+    var badge = e.target.closest('.annotation-badge');
+    if (badge) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAnnotationView(badge);
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    openAnnotationEditor(e.target);
+  }
+
+  function toggleAnnotationMode() {
+    annotationMode = !annotationMode;
+    var btn = document.getElementById('annotationToggleBtn');
+    if (annotationMode) {
+      btn.classList.add('active');
+      btn.textContent = '退出批注';
+      document.body.classList.add('annotation-mode-active');
+      document.addEventListener('click', onAnnotationClick, true);
+    } else {
+      btn.classList.remove('active');
+      btn.textContent = '批注模式';
+      document.body.classList.remove('annotation-mode-active');
+      document.removeEventListener('click', onAnnotationClick, true);
+      closePopup();
+    }
+  }
+
+  // ========== 初始化 ==========
+  document.addEventListener('DOMContentLoaded', function() {
+    // 在内嵌数据与 localStorage 中取较新的一组（别人打开读内嵌、自己读本地、回传也能识别）
+    var embedded = [], local = [];
+    var dataEl = document.getElementById('annotation-data');
+    if (dataEl) { try { embedded = JSON.parse(dataEl.textContent) || []; } catch(e) { embedded = []; } }
+    try { var stored = localStorage.getItem(STORAGE_KEY); if (stored) local = JSON.parse(stored) || []; } catch(e) { local = []; }
+    annotations = pickNewer(embedded, local);
+    // 重建徽标
+    annotations.forEach(function(a) {
+      var el = resolveXPath(a.targetXPath);
+      if (el) { addBadge(el, a.id); }
+      else { showToast('批注 #' + a.id + ' 的目标元素不在当前页面', 'warn'); }
+    });
+    // 绑定开关
+    document.getElementById('annotationToggleBtn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      toggleAnnotationMode();
+    });
+    // 恢复文件句柄（同一浏览器曾绑定过则后续保存自动写回文件）
+    tryRestoreHandle();
+  });
+})();
+</script>
+<!-- ==================== 批注系统固定模板 END ==================== -->

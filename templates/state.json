@@ -1,0 +1,17 @@
+{
+  "version": "{{VERSION}}",
+  "project": "",
+  "user_name": "",
+  "chat_language": "zh-cn",
+  "doc_language": "中文",
+  "answer_mode": "chat",
+  "doc_level": "完整",
+  "output_folder": "_yqn_refactor_sdd",
+  "phase": null,
+  "completed": [],
+  "pending": ["侦察", "深挖", "诠释", "生成", "评审"],
+  "checkpoints": {},
+  "engines": [],
+  "agents": [],
+  "created_files": []
+}

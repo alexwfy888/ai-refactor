@@ -1,0 +1,4 @@
+interface:
+  display_name: "YQN 前端逻辑阅读器"
+  short_description: "解析 YQN 页面源码、schema 与运行时交互逻辑，并产出 Markdown 文档"
+  default_prompt: "Use $yqn-frontend-logic-reader to explain the interaction logic for a YQN page from its URL, skeleton source path, and schema source path, then write the result to a Markdown interaction-logic document."

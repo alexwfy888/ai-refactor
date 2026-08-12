@@ -1,0 +1,148 @@
+# HTML 原型生成器 — 规范配置清单
+version: "1.0"
+
+# 所有平台共享的基础布局规范
+baseSpec: unified-layout-spec.md
+
+# 固定外壳模板（顶栏 + 可收起侧边栏）
+shellTemplate: layout-shell-template-spec.md
+
+# 平台定义
+platforms:
+  - id: official
+    label: 官网
+    description: 运去哪官网导航承载下的业务工作台、商品列表等页面
+    specs:
+      base: { componentStyle: official-component-style-spec.md, designSystem: official-design-system-spec.md }
+      form: { componentStyle: official-form-component-style-spec.md, designSystem: official-form-design-system-spec.md }
+      detail: { componentStyle: official-detail-component-style-spec.md, designSystem: official-detail-design-system-spec.md }
+    architectureDescription:
+      base: 顶部信息栏 + 官网主导航 + 左侧竖向图标栏 + 业务内容面板
+      form: 顶部信息栏 + 官网主导航 + 左侧竖向图标栏 + 返回标题栏 + 页内 Tab + 分组表单 + 提示条 + 底部操作区
+      detail: 顶部信息栏 + 官网主导航 + 左侧竖向图标栏 + 页内 Tab + 分组标题 + 四列只读信息网格 + 蓝色提示条 + 属性标签
+    constraints:
+      - 禁止默认生成营销 Hero、品牌大图、CTA 大卡片和页脚（除非用户明确要求）
+    navigationPlacement: 左侧侧边栏菜单（sidebar menu）
+
+  - id: work
+    label: work后台
+    description: work 系统、企业后台、运营管理等页面
+    specs:
+      base: { componentStyle: work-component-style-spec.md, designSystem: work-design-system-spec.md }
+      form: { componentStyle: backend-form-component-style-spec.md, designSystem: backend-form-design-system-spec.md }
+      detail: { componentStyle: backend-detail-component-style-spec.md, designSystem: backend-detail-design-system-spec.md }
+    architectureDescription:
+      base: 顶部全局栏 + 左侧导航 + 面包屑 + 内容卡片 + 筛选/操作/表格或表单
+      form: 顶部全局栏 + 左侧导航 + 面包屑 + 抽屉或弹窗承载表单
+      detail: 顶部全局栏 + 左侧导航 + 面包屑 + 只读信息分组展示
+    constraints:
+      - 后台页面必须套完整后台外壳
+      - 新增/编辑优先用抽屉或弹窗表达
+      - 详情页必须以只读信息分组为主
+    navigationPlacement: 左侧侧边栏菜单（sidebar menu）
+
+  - id: wms
+    label: wms后台
+    description: WMS/HMS/WCS 仓储管理、入库、出库等页面
+    specs:
+      base: { componentStyle: wms-component-style-spec.md, designSystem: wms-design-system-spec.md }
+      form: { componentStyle: backend-form-component-style-spec.md, designSystem: backend-form-design-system-spec.md }
+      detail: { componentStyle: backend-detail-component-style-spec.md, designSystem: backend-detail-design-system-spec.md }
+    architectureDescription:
+      base: 顶部全局搜索 + 左侧模块树 + 路径标题 + 紧凑筛选区 + 右侧工具按钮 + 强网格高密度表格 + 底部分页
+      form: 顶部全局搜索 + 左侧模块树 + 抽屉或弹窗承载紧凑表单
+      detail: 顶部全局搜索 + 左侧模块树 + 只读高密度信息分组
+    constraints:
+      - 必须突出列表管理效率和高密度数据识别
+      - 禁止把 WMS 页面画成普通官网或低密度营销卡片页
+    navigationPlacement: 左侧侧边栏菜单（sidebar menu）
+
+# 页面类型关键词 → 场景映射
+pageTypeScenarioMap:
+  form:
+    - 新增
+    - 编辑
+    - 复制
+    - 配置
+    - 提交
+    - 授权
+    - create
+    - add
+    - edit
+    - copy
+    - config
+    - configure
+    - submit
+    - approve
+    - authorize
+  detail:
+    - 详情
+    - 查看
+    - 明细
+    - 只读信息
+    - 操作日志
+    - detail
+    - view
+    - show
+    - info
+    - readonly
+    - log
+    - activity
+  # 未命中以上关键词时默认为 base 场景
+
+# 规范优先级（冲突时按此顺序从高到低）
+specPriorityOrder:
+  - user_specified          # 用户本轮明确指定的页面范围、平台、样式参考和限制
+  - unified_layout_spec     # 统一布局规范
+  - platform_design_system_spec   # 当前平台设计规范
+  - platform_component_style_spec # 当前平台组件规范
+  - scene_override_specs    # 当前页面类型专用规范（form/detail 扩展）
+
+# 表单承载矩阵（仅在用户未指定承载方式时生效）
+# 计数规则：计入用户填写/选择/确认/配置的字段；组合输入算 1 个；不计入提示条/分组标题/Tab/按钮
+formCarrierMatrix:
+  - maxItems: 4
+    carrier: modal
+    columns: 2
+  - minItems: 5
+    maxItems: 10
+    carrier: drawer-narrow
+    columns: 1
+    width: 500px
+  - minItems: 11
+    maxItems: 20
+    carrier: drawer-wide
+    columns: 4
+    width: 800px
+  - minItems: 21
+    carrier: drawer-extra-wide
+    columns: 4
+    width: 1200px
+
+# 跨平台通用硬性约束
+globalConstraints:
+  formLabelFontSize: 12px          # 所有平台表单 label 字号
+  backendFormLayout: vertical       # work/wms 表单项 label 上、控件下的上下布局
+  backendFormControlHeight: 30px    # work/wms 普通表单项组件高度
+  backendFormFontSize: 12px         # work/wms 表单 label、输入内容和按钮文字
+
+# 多页面跳转入口位置硬约束（适用于全部平台，违反任何一条均判为不合格交付）
+navigationConstraints:
+  allowedPlacement: sidebar-menu               # 唯一允许的跳转入口位置：左侧侧边栏菜单
+  forbiddenInMainContent: true                 # 主内容区（<main>）严禁出现跨 HTML 文件的页面跳转入口
+  forbiddenInTopBar: true                      # 顶栏严禁承担原型页面切换
+  forbiddenInBreadcrumbAsSwitcher: true        # 面包屑严禁被改造为页面快速切换器（仅允许返回直接父级）
+  forbiddenComponents:                          # 严禁出现的跳转组件形式
+    - 主内容区原型导航卡片
+    - 主内容区「快速切换 / 跳转到 XX 页」按钮
+    - 主内容区独立 HTML 间的 Tab 切换
+    - 页面切换悬浮球 / 悬浮 dock
+    - 顶栏原型页面切换菜单
+  exemptions:                                   # 业务交互豁免（不视为「快速切换原型页面」入口）
+    - 表格行内的查看详情 / 编辑 / 删除等业务操作链接
+    - 卡片操作角标的业务操作
+    - 表单提交后回跳到列表的业务按钮
+    - 面包屑指向当前层级直接父页的返回链接
+  exemptionRule: 上述豁免链接的目标页面也必须同时存在于左侧侧边栏菜单中，确保用户可仅通过侧边栏完成全部页面切换
+  sidebarMenuCompleteness: 原型涉及的每一个独立 HTML 文件都必须在每个文件的侧边栏菜单中作为菜单项出现，且当前页对应菜单项必须 active 高亮
+  preDeliveryCheck: 交付前必须检索每个 HTML 文件，确认 <main> 及其后代节点不存在违规的 href="./*.html" 跨页跳转链接（行内业务操作、面包屑返回父级除外）

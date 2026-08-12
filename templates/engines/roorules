@@ -1,0 +1,8 @@
+# YQN-Refactor — 逆向工程框架
+
+当用户在消息中单独输入 `yqn-refactor` 时：
+1. 激活 skill "yqn-refactor"，路径： .agents/skills/yqn-refactor/SKILL.md
+2. 完整阅读 SKILL.md 并严格遵循指令 （YQN-Refactor）
+
+绝对规则： 绝不删除、修改或覆盖遗留项目中已存在的文件。
+YQN-Refactor 仅写入 .yqn-refactor/ e _yqn_refactor_sdd/.

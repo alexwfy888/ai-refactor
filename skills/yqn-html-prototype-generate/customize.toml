@@ -1,0 +1,64 @@
+# 请勿编辑 -- 每次更新时会被覆盖。
+#
+# yqn-html-prototype-generate 的工作流自定义界面。
+#
+# 覆盖文件（不在此处编辑）：
+#   {project-root}/.yqn-code4all/custom/yqn-html-prototype-generate.toml         (团队)
+#   {project-root}/.yqn-code4all/custom/yqn-html-prototype-generate.user.toml    (个人)
+
+[workflow]
+
+# --- 以下可配置。覆盖按 YQN 结构规则合并：---
+#   标量：覆盖优先 • 数组：追加
+
+# 在标准激活之前运行的步骤。
+# 用于预检加载、合规检查等。
+activation_steps_prepend = []
+
+# 在基础上下文加载后但工作流开始之前运行的步骤。
+# 用于在用户已被确认后应发生的上下文密集型设置。
+activation_steps_append = []
+
+# 工作流在整个运行过程中保持在 mind 中的持久事实
+#（标准、平台规范约束、样式护栏）。
+# 每个条目要么是字面句子，要么是以 `skill:` 为前缀的技能，要么是以 `file:` 为前缀的路径/glob，
+# 其内容作为事实加载。
+persistent_facts = [
+  "file:{project-root}/AGENTS.md",
+]
+
+# 在工作流完成时执行（在用户被告知原型已生成之后）。
+# 接受字符串标量（单条指令）或按顺序执行的指令数组。空表示无。
+on_complete = ""
+
+# 需求包位置。UX 原型、UX 决策日志和多页面 HTML 位于需求包的 `01-ux/` 内。
+# 创建时把 {YYYY}、{NNNN}、{short_name} 替换为实际年份、下一个可用序号和需求短名。
+requirements_output_path = "{project-root}/docs/requirements"
+req_folder_pattern = "REQ-{YYYY}-{NNNN}-{short_name}"
+
+# 无法定位 REQ-* 且用户未指定路径时的临时原型输出目录。
+# 统一多文件模式：输出到 `{prototype_output_path}/<原型名称>/` 目录下，
+# 入口文件固定命名 `prototype.html`，其余页面文件同目录。
+prototype_output_path = "{project-root}/html-prototype"
+
+# 规范配置清单路径。描述所有平台的规范文件映射和加载规则。
+spec_manifest = "references/spec-manifest.yaml"
+
+# --- 规范文件路径 ---
+# 以下路径相对于 skill 根目录的 references/ 目录
+[workflow.spec_paths]
+unified_layout_spec = "references/unified-layout-spec.md"
+official_component_style_spec = "references/official-component-style-spec.md"
+official_design_system_spec = "references/official-design-system-spec.md"
+official_form_component_style_spec = "references/official-form-component-style-spec.md"
+official_form_design_system_spec = "references/official-form-design-system-spec.md"
+official_detail_component_style_spec = "references/official-detail-component-style-spec.md"
+official_detail_design_system_spec = "references/official-detail-design-system-spec.md"
+work_component_style_spec = "references/work-component-style-spec.md"
+work_design_system_spec = "references/work-design-system-spec.md"
+wms_component_style_spec = "references/wms-component-style-spec.md"
+wms_design_system_spec = "references/wms-design-system-spec.md"
+backend_form_component_style_spec = "references/backend-form-component-style-spec.md"
+backend_form_design_system_spec = "references/backend-form-design-system-spec.md"
+backend_detail_component_style_spec = "references/backend-detail-component-style-spec.md"
+backend_detail_design_system_spec = "references/backend-detail-design-system-spec.md"

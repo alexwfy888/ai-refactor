@@ -1,0 +1,45 @@
+{
+  "version": "2.0.0",
+  "project": "<项目名>",
+  "user_name": "<用户姓名>",
+  "chat_language": "zh-cn",
+  "doc_language": "中文",
+  "output_folder": "_yqn_refactor_sdd",
+  "max_parallel": 2,
+  "table_refactor": null,
+  "refactor_app_ids": [],
+  "repos": {
+    "be_repo": null,
+    "fe_repo": null,
+    "schema_root": null
+  },
+  "runtime": {
+    "base_url": null,
+    "env": "qa",
+    "login_mode": "manual",
+    "auth_states": {}
+  },
+  "phase": null,
+  "completed": [],
+  "pending": ["store", "dynamic", "analyze", "recapture", "verify", "confirm"],
+  "pages": [],
+  "endpoint_registry": [],
+  "pending_confirmations": [],
+  "barriers": {
+    "barrier_dyn": { "reached_at": null, "pages_done": 0, "failures": [] },
+    "barrier_code": { "reached_at": null, "pages_done": 0, "failures": [] },
+    "barrier_recapture": { "reached_at": null, "captured": 0, "data_unavailable": [] },
+    "barrier_verify": { "reached_at": null, "pages_done": 0, "failures": [] }
+  },
+  "ops_resolve": {
+    "logged_in_at": null,
+    "cookie_path": "~/.cache/yqn-composer/cookie.txt",
+    "resolved": 0,
+    "unresolved": []
+  },
+  "checkpoints": {},
+  "created_files": [
+    ".yqn_refactor_pipeline/state.json",
+    ".yqn_refactor_pipeline/plan.md"
+  ]
+}

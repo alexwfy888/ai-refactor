@@ -1,0 +1,45 @@
+# YQN-Refactor — 项目配置
+# 此文件由安装器管理。如需自定义，请编辑 config.user.toml
+
+[project]
+name = ""
+version = "1.0.0"
+
+[user]
+name = ""
+chat_language = "zh-cn"
+doc_language = "zh-cn"
+
+[output]
+folder = "_yqn_refactor_sdd"
+
+[agents]
+installed = [
+  "yqn-refactor-scout",
+  "yqn-refactor-archaeologist",
+  "yqn-refactor-detective",
+  "yqn-refactor-architect",
+  "yqn-refactor-writer",
+  "yqn-refactor-reviewer",
+  "yqn-refactor-visor",
+  "yqn-refactor-tracer",
+  "yqn-refactor-data-master",
+  "yqn-refactor-design-system"
+]
+
+[engines]
+installed = []
+
+[analysis]
+answer_mode = "chat"
+doc_level = "完整"
+
+# 代理生成规范的组织方式
+# 此节由 YQN-Refactor 在 Scout 建议结构并由用户确认后填写
+# 如需重新选择，删除整个 [specs] 节并重新运行
+[specs]
+layout = ""              # 首次执行后固定为 "feature-folder"
+granularity = ""         # module | use-case | endpoint | hybrid | feature | custom
+custom_folders = []      # 仅当 granularity == "custom" 时填写
+scout_suggestion = ""    # Scout 原始建议的记录，首次执行后不可变
+decided_at = ""          # 用户选择的 ISO 8601 时间戳

@@ -1,0 +1,4 @@
+interface:
+  display_name: "HTML Prototype Parity Repair"
+  short_description: "对比 HTML 原型和本地前端页面并修复可见差异"
+  default_prompt: "使用 $html-prototype-parity-repair 对比我的本地 HTML 原型和本地前端页面，修复主内容区的可见和交互状态差异。"

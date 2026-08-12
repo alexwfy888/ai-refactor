@@ -1,0 +1,8 @@
+# YQN-Refactor — 个人配置
+# 此文件用于你的个人自定义设置。请勿提交此文件。
+# 将 .yqn-refactor/config.user.toml 添加到你的个人 .gitignore 中。
+
+# 覆盖示例：
+# [user]
+# name = "你的名字"
+# chat_language = "zh-cn"
